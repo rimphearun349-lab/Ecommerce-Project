@@ -1,13 +1,4 @@
-/* =====================================================================
-   MyShop - full SQL Server script (database + tables + sample data)
 
-   You do NOT have to run this: Spring Boot (ddl-auto=update) creates the tables by itself.
-   Use it to create the database on a new computer, to see the real table design, or to fix the
-   payments constraint for ABA PayWay on an older database. It is safe to run more than once.
-
-   Run in SQL Server Management Studio (SSMS): open this file and press Execute (F5).
-   The admin user is NOT created here: Spring Boot creates it on start (ADMIN_PASSWORD is BCrypt-hashed).
-   ===================================================================== */
 
 IF DB_ID('ecommerce_db') IS NULL
     CREATE DATABASE ecommerce_db;
@@ -16,9 +7,7 @@ GO
 USE ecommerce_db;
 GO
 
-/* ---------------------------------------------------------------------
-   TABLES (names and columns match the Java entities in backend/.../model)
-   --------------------------------------------------------------------- */
+
 
 IF OBJECT_ID('dbo.users', 'U') IS NULL
 CREATE TABLE dbo.users (
@@ -111,11 +100,6 @@ CREATE TABLE dbo.reviews (
 );
 GO
 
-/* ---------------------------------------------------------------------
-   PAYMENT METHOD CONSTRAINT (includes ABA_PAYWAY)
-   Old databases created by Hibernate have a check constraint without ABA_PAYWAY.
-   "ddl-auto=update" never changes it, so it is replaced here.
-   --------------------------------------------------------------------- */
 DECLARE @old NVARCHAR(200);
 SELECT TOP 1 @old = name
 FROM sys.check_constraints
@@ -179,44 +163,3 @@ BEGIN
     FROM dbo.categories WHERE name = N'Home & Kitchen';
 END
 GO
-
-/* ---------------------------------------------------------------------
-   USEFUL QUERIES (select one and press F5)
-   --------------------------------------------------------------------- */
-
--- All products with their category
--- SELECT p.id, p.name, c.name AS category, p.price, p.quantity FROM dbo.products p JOIN dbo.categories c ON c.id = p.category_id;
-
--- Products with a neat running number "no" (1, 2, 3 ...). The real id stays as it is: gaps in id are normal
--- SELECT ROW_NUMBER() OVER (ORDER BY id) AS no, id, name, price, quantity FROM dbo.products;
-
--- Users and roles
--- SELECT id, username, email, role, created_at FROM dbo.users;
-
--- Make an existing user an admin (then log in again to get a new token)
--- UPDATE dbo.users SET role = 'ADMIN' WHERE username = N'admin';
-
--- Orders with the customer, newest first
--- SELECT o.id, u.username, o.status, o.total_price, o.order_date FROM dbo.orders o JOIN dbo.users u ON u.id = o.user_id ORDER BY o.order_date DESC;
-
--- Items of one order
--- SELECT oi.order_id, p.name, oi.quantity, oi.price FROM dbo.order_items oi JOIN dbo.products p ON p.id = oi.product_id WHERE oi.order_id = 1;
-
--- Payments (ABA PayWay attempts have a tran_id like O12-1760000000)
--- SELECT id, order_id, amount, method, status, transaction_ref, paid_at FROM dbo.payments ORDER BY id DESC;
-
--- Revenue (same rule as the admin dashboard: PAID, SHIPPED, DELIVERED)
--- SELECT COALESCE(SUM(total_price), 0) AS revenue FROM dbo.orders WHERE status IN ('PAID', 'SHIPPED', 'DELIVERED');
-
--- Average rating per product
--- SELECT p.name, AVG(CAST(r.rating AS DECIMAL(3,1))) AS avg_rating, COUNT(*) AS reviews FROM dbo.reviews r JOIN dbo.products p ON p.id = r.product_id GROUP BY p.name;
-
--- Start again from zero (deletes ALL shop data; children first because of the foreign keys).
--- Stop the Spring Boot backend first. The admin user is created again when the backend starts.
--- DELETE FROM dbo.reviews; DELETE FROM dbo.payments; DELETE FROM dbo.order_items; DELETE FROM dbo.orders;
--- DELETE FROM dbo.products; DELETE FROM dbo.categories; DELETE FROM dbo.users;
--- Make the next id start at 1 again (only after the table is empty):
--- DBCC CHECKIDENT ('dbo.reviews',     RESEED, 0); DBCC CHECKIDENT ('dbo.payments',  RESEED, 0);
--- DBCC CHECKIDENT ('dbo.order_items', RESEED, 0); DBCC CHECKIDENT ('dbo.orders',    RESEED, 0);
--- DBCC CHECKIDENT ('dbo.products',    RESEED, 0); DBCC CHECKIDENT ('dbo.categories', RESEED, 0);
--- DBCC CHECKIDENT ('dbo.users',       RESEED, 0);

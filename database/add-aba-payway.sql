@@ -1,7 +1,3 @@
--- Run ONCE in SQL Server Management Studio, after pulling this version and BEFORE using ABA PayWay.
---
--- Why: Hibernate created a CHECK constraint on payments.method that only lists the old payment methods.
--- "ddl-auto=update" never changes an existing constraint, so saving ABA_PAYWAY would be rejected by the database.
 
 USE ecommerce_db;
 GO
